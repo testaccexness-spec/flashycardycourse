@@ -1,0 +1,63 @@
+---
+alwaysApply: true
+description: Database interactions must always use Drizzle ORM schema and queries
+---
+
+# Drizzle Database Standards
+
+This project uses **Drizzle ORM** for ALL database interactions. All database operations must use the defined Drizzle schema and query patterns.
+
+## Database Schema
+
+The database schema is defined in [src/db/schema.ts](mdc:src/db/schema.ts) and includes:
+- `decksTable` - For flashcard decks
+- `cardsTable` - For individual flashcards
+- Relations between decks and cards
+
+## Required Patterns
+
+### Import Schema
+Always import tables and relations from the schema:
+```typescript
+import { decksTable, cardsTable } from "@/db/schema"
+```
+
+### Use Drizzle Queries
+- Use `db.select()`, `db.insert()`, `db.update()`, `db.delete()` methods
+- Leverage Drizzle's type-safe query builder
+- Use `eq()`, `and()`, `or()` from `drizzle-orm` for conditions
+- Use relations for joins instead of manual SQL joins
+
+### Database Connection
+- Use the configured database connection (typically `db` instance)
+- Import database connection from appropriate db configuration file
+
+## Prohibited Patterns
+
+- **NO raw SQL queries** - use Drizzle query builder
+- **NO direct database driver usage** - use Drizzle abstractions
+- **NO manual schema definitions** - use the centralized schema file
+- **NO bypassing type safety** - leverage Drizzle's TypeScript integration
+
+## Example Usage
+
+```typescript
+import { db } from "@/db/connection"
+import { decksTable, cardsTable } from "@/db/schema"
+import { eq, and } from "drizzle-orm"
+
+// Query with relations
+const deckWithCards = await db.query.decksTable.findFirst({
+  where: eq(decksTable.userId, userId),
+  with: {
+    cards: true
+  }
+})
+
+// Insert new deck
+const newDeck = await db.insert(decksTable).values({
+  userId: "user123",
+  name: "Spanish Vocabulary",
+  description: "Basic Spanish words"
+}).returning()
+```

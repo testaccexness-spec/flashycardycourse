@@ -1,0 +1,56 @@
+---
+alwaysApply: true
+---
+# shadcn/ui Framework Standards
+
+This project uses **shadcn/ui** for **ALL** UI elements and components. No custom UI implementations should be created - always use shadcn/ui components.
+
+## Installation & Setup
+
+If shadcn/ui is not initialized in the project, use:
+```bash
+npx shadcn@latest init
+```
+
+## Adding Components
+
+If a particular component is not installed, use the following command (for example to install the button component):
+```bash
+npx shadcn@latest add button
+```
+
+Additional commonly used components:
+```bash
+npx shadcn@latest add card
+npx shadcn@latest add input
+npx shadcn@latest add dialog
+npx shadcn@latest add badge
+npx shadcn@latest add avatar
+npx shadcn@latest add sheet
+```
+
+## Component Usage Guidelines
+
+- **Always prefer shadcn/ui components** over custom UI implementations
+- Use shadcn/ui components from `@/components/ui/` directory
+- Follow the component patterns established by shadcn/ui
+- Customize components by modifying the base components in `components/ui/` when needed
+
+## Common Components
+
+Frequently used shadcn/ui components include:
+- `Button` - For actions and interactions
+- `Card` - For content containers
+- `Input` - For form inputs
+- `Dialog` - For modal interactions
+- `Badge` - For labels and status indicators
+- `Avatar` - For user profile images
+- `Sheet` - For side panels and drawers
+
+## Import Pattern
+
+```typescript
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+```

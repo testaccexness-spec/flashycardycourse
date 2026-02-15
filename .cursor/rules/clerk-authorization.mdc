@@ -1,0 +1,115 @@
+---
+alwaysApply: true
+---
+
+# Clerk Authentication & Authorization Standards
+
+This project uses **Clerk** for ALL authentication and authorization. It is **CRITICAL** that users can only access their own data and cannot access data belonging to other users.
+
+## Core Authorization Principles
+
+### 1. User Data Isolation
+- **NEVER** allow access to data without verifying user ownership
+- **ALWAYS** filter queries by `userId` to ensure data isolation
+- **NEVER** expose user IDs or sensitive data to unauthorized users
+
+### 2. Required Patterns
+
+#### Server Actions & API Routes
+```typescript
+import { auth } from "@clerk/nextjs/server"
+
+// REQUIRED: Get authenticated user
+const { userId } = await auth()
+if (!userId) {
+  throw new Error("Unauthorized")
+}
+
+// REQUIRED: Filter by userId in all database queries
+const userDecks = await db.select()
+  .from(decksTable)
+  .where(eq(decksTable.userId, userId))
+```
+
+#### Client Components
+```typescript
+import { useUser } from "@clerk/nextjs"
+
+// REQUIRED: Check authentication state
+const { isSignedIn, user } = useUser()
+if (!isSignedIn) return <SignInButton />
+```
+
+### 3. Database Query Security
+
+#### ✅ CORRECT - Always filter by userId
+```typescript
+const deck = await db.query.decksTable.findFirst({
+  where: and(
+    eq(decksTable.id, deckId),
+    eq(decksTable.userId, userId) // REQUIRED
+  )
+})
+```
+
+#### ❌ INCORRECT - Missing userId filter
+```typescript
+const deck = await db.query.decksTable.findFirst({
+  where: eq(decksTable.id, deckId) // DANGEROUS - no user check
+})
+```
+
+### 4. Route Protection Patterns
+
+#### Middleware Protection
+Use [src/middleware.ts](mdc:src/middleware.ts) to protect routes:
+```typescript
+import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
+
+const isProtectedRoute = createRouteMatcher([
+  '/dashboard(.*)',
+  '/decks(.*)',
+  '/cards(.*)'
+])
+
+export default clerkMiddleware((auth, req) => {
+  if (isProtectedRoute(req)) auth().protect()
+})
+```
+
+## Prohibited Patterns
+
+- **NO** unfiltered database queries - always include userId checks
+- **NO** exposing data without authentication verification
+- **NO** client-side only authorization - always verify server-side
+- **NO** trusting user-provided IDs without ownership verification
+- **NO** global data access - everything must be user-scoped
+
+## Schema Requirements
+
+All user-data tables in [src/db/schema.ts](mdc:src/db/schema.ts) must include:
+```typescript
+userId: varchar('user_id', { length: 255 }).notNull()
+```
+
+## Error Handling
+
+Always handle unauthorized access gracefully:
+```typescript
+if (!userId) {
+  redirect('/sign-in')
+}
+
+if (!userOwnsResource) {
+  throw new Error("Access denied")
+}
+```
+
+## Security Checklist
+
+Before implementing any data access:
+- [ ] User is authenticated (`userId` exists)
+- [ ] Database query filters by `userId`
+- [ ] No sensitive data exposed to unauthorized users
+- [ ] Server-side verification for all operations
+- [ ] Proper error handling for unauthorized access
